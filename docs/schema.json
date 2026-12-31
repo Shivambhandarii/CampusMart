@@ -1,0 +1,416 @@
+{
+  "root": "campuses/{campusId}",
+  "common": {
+    "createdAt": "T",
+    "updatedAt": "T"
+  },
+  "types": {
+    "T": "Firestore Timestamp UTC",
+    "S": "string",
+    "N": "integer",
+    "F": "finite number",
+    "B": "boolean",
+    "M": "bounded map with explicit per-operation allowlist",
+    "?": "optional, omit if absent",
+    "[]": "bounded array",
+    "/": "enum alternatives in field types"
+  },
+  "collections": {
+    "members/{uid}": {
+      "fields": {
+        "status": "pending/active/due/restricted/suspended/deleted",
+        "eligibleUntil": "T",
+        "approvalRef": "S",
+        "verifiedAt": "T?",
+        "policyVersion": "S",
+        "consentAt": "T?",
+        "sessionVersion": "N",
+        "suspendedUntil": "T?",
+        "deletedAt": "T?"
+      },
+      "constraint": "Eligibility and session gate. No raw email."
+    },
+    "profiles/{uid}": {
+      "fields": {
+        "displayName": "S",
+        "department": "S?",
+        "year": "N?",
+        "avatarMediaId": "S?"
+      },
+      "constraint": "Selected peer fields only when active"
+    },
+    "staff/{uid}": {
+      "fields": {
+        "role": "moderator/lead/admin",
+        "enabled": "B",
+        "expiresAt": "T",
+        "grantId": "S"
+      },
+      "constraint": "Separate staff identity and role grant"
+    },
+    "sessions/{sidHash}": {
+      "fields": {
+        "uid": "S",
+        "version": "N",
+        "expiresAt": "T",
+        "authAt": "T",
+        "revokedAt": "T?",
+        "kind": "student/staff"
+      },
+      "constraint": "Random opaque session secret stored only as hash"
+    },
+    "policies/{versionId}": {
+      "fields": {
+        "domains": "S[]",
+        "categoryIds": "S[]",
+        "zoneIds": "S[]",
+        "rulesVersion": "S",
+        "limits": "M",
+        "effectiveAt": "T",
+        "approvalId": "S"
+      },
+      "constraint": "Immutable published configuration"
+    },
+    "zones/{zoneId}": {
+      "fields": {
+        "name": "S",
+        "hours": "M",
+        "active": "B"
+      },
+      "constraint": "Approved public areas only"
+    },
+    "blocks/{pairKey}": {
+      "fields": {
+        "uids": "S[]",
+        "blockedBy": "S[]"
+      },
+      "constraint": "Sorted pair with directional flags"
+    },
+    "listings/{listingId}": {
+      "fields": {
+        "sellerId": "S",
+        "state": "draft/review/available/reserved/awaiting/unconfirmed/disputed/sold/gifted/expired/hidden/withdrawn/rejected",
+        "kind": "sale/gift",
+        "title": "S",
+        "description": "S",
+        "categoryId": "S",
+        "condition": "N",
+        "defects": "S",
+        "price": "N",
+        "negotiable": "B",
+        "purchasePrice": "N?",
+        "ageMonths": "N?",
+        "reason": "S?",
+        "department": "S?",
+        "mediaIds": "S[]",
+        "zoneIds": "S[]",
+        "startDay": "S",
+        "endDay": "S",
+        "declaredAt": "T",
+        "confirmedAt": "T",
+        "publishedAt": "T",
+        "expiresAt": "T",
+        "version": "N",
+        "epoch": "N",
+        "currentDealId": "S?",
+        "tokens": "S[]"
+      },
+      "constraint": "Draft may omit publication fields. Immutable seller. Authority for exclusive hold"
+    },
+    "media/{mediaId}": {
+      "fields": {
+        "ownerId": "S",
+        "listingId": "S",
+        "objectKey": "S",
+        "generation": "S",
+        "status": "pending/processing/clean/rejected/deleted",
+        "mime": "S",
+        "bytes": "N",
+        "width": "N?",
+        "height": "N?",
+        "purgeAt": "T?"
+      },
+      "constraint": "Private object metadata. Service-generated path"
+    },
+    "shares/{tokenHash}": {
+      "fields": {
+        "listingId": "S",
+        "issuerId": "S",
+        "expiresAt": "T",
+        "revokedAt": "T?"
+      },
+      "constraint": "Opaque return destination, never a capability to read"
+    },
+    "requests/{requestId}": {
+      "fields": {
+        "buyerId": "S",
+        "item": "S",
+        "categoryId": "S",
+        "budget": "N",
+        "freeOnly": "B",
+        "minCondition": "N",
+        "startDay": "S",
+        "endDay": "S",
+        "zoneId": "S?",
+        "notes": "S?",
+        "version": "N",
+        "state": "open/paused/closed/expired",
+        "expiresAt": "T"
+      },
+      "constraint": "Hide buyer ID in board response"
+    },
+    "matches/{versionPair}": {
+      "fields": {
+        "requestId": "S",
+        "listingId": "S",
+        "requestVersion": "N",
+        "listingVersion": "N",
+        "buyerId": "S",
+        "score": "F",
+        "reasons": "S[]",
+        "state": "active/dismissed/stale/suggested"
+      },
+      "constraint": "One pair per version. Buyer decides to open chat"
+    },
+    "threads/{threadId}": {
+      "fields": {
+        "listingId": "S",
+        "buyerId": "S",
+        "sellerId": "S",
+        "state": "open/readonly/blocked",
+        "lastSeq": "N",
+        "lastAt": "T",
+        "closedAt": "T?"
+      },
+      "constraint": "ID from listing and buyer"
+    },
+    "threads/{threadId}/messages/{messageId}": {
+      "fields": {
+        "senderId": "S",
+        "body": "S",
+        "sentAt": "T",
+        "seq": "N",
+        "purgeAt": "T?"
+      },
+      "constraint": "Server assigns time and sequence. No attachments"
+    },
+    "members/{uid}/inbox/{threadId}": {
+      "fields": {
+        "listingId": "S",
+        "side": "buy/sell",
+        "lastAt": "T",
+        "lastReadSeq": "N",
+        "unread": "N",
+        "muted": "B",
+        "archived": "B"
+      },
+      "constraint": "One per participant. No raw text preview"
+    },
+    "members/{uid}/alerts/{eventId}": {
+      "fields": {
+        "type": "S",
+        "refId": "S",
+        "readAt": "T?",
+        "expiresAt": "T"
+      },
+      "constraint": "Reauthorize deep link at open"
+    },
+    "preferences/{uid}": {
+      "fields": {
+        "digest": "B",
+        "categories": "S[]",
+        "mutedTopics": "S[]"
+      },
+      "constraint": "Private consent"
+    },
+    "proposals/{proposalId}": {
+      "fields": {
+        "threadId": "S",
+        "listingId": "S",
+        "buyerId": "S",
+        "sellerId": "S",
+        "createdBy": "S",
+        "dealId": "S?",
+        "amount": "N",
+        "zoneId": "S",
+        "pickupAt": "T",
+        "expiresAt": "T",
+        "version": "N",
+        "epoch": "N",
+        "revision": "N",
+        "status": "pending/accepted/declined/expired/invalid"
+      },
+      "constraint": "Immutable terms. Reschedule references deal revision"
+    },
+    "deals/{dealId}": {
+      "fields": {
+        "listingId": "S",
+        "proposalId": "S",
+        "threadId": "S",
+        "sellerId": "S",
+        "buyerId": "S",
+        "amount": "N",
+        "zoneId": "S",
+        "pickupAt": "T",
+        "holdUntil": "T",
+        "revision": "N",
+        "state": "reserved/awaiting/unconfirmed/disputed/cancelled/expired/sold/gifted",
+        "buyerAt": "T?",
+        "sellerAt": "T?",
+        "completedAt": "T?",
+        "caseId": "S?"
+      },
+      "constraint": "One per accepted original proposal"
+    },
+    "listings/{listingId}/waiters/{uid}": {
+      "fields": {
+        "joinedAt": "T",
+        "status": "waiting/invited/responded/left/skipped",
+        "inviteUntil": "T?",
+        "round": "N"
+      },
+      "constraint": "Position computed on server"
+    },
+    "cases/{caseId}": {
+      "fields": {
+        "reporterId": "S",
+        "subjectId": "S",
+        "targetType": "S",
+        "targetId": "S",
+        "reason": "S",
+        "priority": "urgent/high/standard",
+        "dueAt": "T",
+        "status": "new/assigned/review/resolved",
+        "ownerId": "S?",
+        "resolutionAt": "T?",
+        "policyVersion": "S"
+      },
+      "constraint": "Masked queue. No automatic transcript"
+    },
+    "cases/{caseId}/evidence/{evidenceId}": {
+      "fields": {
+        "sourceId": "S",
+        "excerpt": "S",
+        "capturedAt": "T",
+        "holdId": "S?",
+        "purgeAt": "T?"
+      },
+      "constraint": "Immutable selected evidence only"
+    },
+    "decisions/{decisionId}": {
+      "fields": {
+        "actorId": "S",
+        "subjectId": "S",
+        "caseId": "S",
+        "action": "S",
+        "reason": "S",
+        "policyVersion": "S",
+        "expiresAt": "T?",
+        "priorState": "S"
+      },
+      "constraint": "Reversal appends a new decision"
+    },
+    "appeals/{appealId}": {
+      "fields": {
+        "decisionId": "S",
+        "appellantId": "S",
+        "statement": "S",
+        "reviewerId": "S?",
+        "state": "pending/assigned/decided",
+        "dueAt": "T",
+        "resultId": "S?"
+      },
+      "constraint": "Reviewer independent of original action"
+    },
+    "approvals/{changeId}": {
+      "fields": {
+        "proposerId": "S",
+        "payloadHash": "S",
+        "approverIds": "S[]",
+        "targetId": "S",
+        "kind": "S",
+        "expiresAt": "T",
+        "state": "pending/applied/rejected"
+      },
+      "constraint": "Two distinct reviewers for grants and permanent removal"
+    },
+    "privacy/{ticketId}": {
+      "fields": {
+        "uid": "S",
+        "type": "access/delete",
+        "state": "S",
+        "dueAt": "T",
+        "holdRefs": "S[]",
+        "completedAt": "T?"
+      },
+      "constraint": "Restricted deletion workflow"
+    },
+    "audit/{eventId}": {
+      "fields": {
+        "actorId": "S",
+        "action": "S",
+        "targetId": "S",
+        "caseId": "S?",
+        "before": "M",
+        "after": "M",
+        "reasonCode": "S",
+        "approvalId": "S?",
+        "at": "T"
+      },
+      "constraint": "Redacted diffs. External append-only copy"
+    },
+    "receipts/{keyHash}": {
+      "fields": {
+        "actorId": "S",
+        "action": "S",
+        "payloadHash": "S",
+        "resultId": "S",
+        "expiresAt": "T"
+      },
+      "constraint": "Actor-scoped idempotency. Permanent business keys retained separately"
+    },
+    "counters/{keyHash}": {
+      "fields": {
+        "uid": "S",
+        "scope": "S",
+        "value": "N",
+        "windowEnd": "T?"
+      },
+      "constraint": "Transactional quota buckets and active counts"
+    },
+    "jobs/{jobId}": {
+      "fields": {
+        "type": "S",
+        "targetId": "S",
+        "expectedVersion": "N",
+        "state": "queued/leased/done/dead",
+        "runAt": "T",
+        "leaseUntil": "T?",
+        "attempts": "N",
+        "errorCode": "S?"
+      },
+      "constraint": "Transactional outbox and scheduled work"
+    },
+    "events/{eventId}": {
+      "fields": {
+        "type": "S",
+        "at": "T",
+        "actorPseudo": "S?",
+        "categoryId": "S?",
+        "kind": "S?",
+        "entityPseudo": "S",
+        "status": "S"
+      },
+      "constraint": "Server-only analytics. Unique completion per deal"
+    },
+    "daily/{day}": {
+      "fields": {
+        "counts": "M",
+        "numerator": "M",
+        "denominator": "M",
+        "computedAt": "T"
+      },
+      "constraint": "Masked aggregates with cohort definitions"
+    }
+  }
+}

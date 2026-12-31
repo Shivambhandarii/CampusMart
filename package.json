@@ -1,0 +1,36 @@
+{
+  "name": "campusmart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev apps/web --webpack -H 127.0.0.1",
+    "build": "next build apps/web --webpack",
+    "start": "next start apps/web",
+    "api": "node --import tsx services/api/server.ts",
+    "check": "tsc --noEmit && tsc -p apps/web --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "emulators": "firebase emulators:start --config infra/firebase.json --project demo-campusmart --only auth,firestore"
+  },
+  "dependencies": {
+    "dotenv": "^17.0.0",
+    "express": "^5.1.0",
+    "firebase": "^12.0.0",
+    "firebase-admin": "^13.5.0",
+    "next": "16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1",
+    "@types/express": "^5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "postcss": "^8.5",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.1",
+    "tsx": "^4.20",
+    "typescript": "^5.9"
+  }
+}

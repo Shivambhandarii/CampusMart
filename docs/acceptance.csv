@@ -1,0 +1,20 @@
+﻿ID,Scenario,Required result,Application status
+T01,Guest opens a shared item or media URL.,No protected metadata or image is returned. Sign-in resumes at the intended screen.,Pending integration
+T02,"Pending, expired or revoked account attempts a read or write.","Access denied except recovery, appeal and privacy paths.",Pending integration
+T03,Two devices accept different buyers for the same item simultaneously.,One hold succeeds. The other sees current availability. No duplicate notifications.,Pending integration
+T04,Seller edits another item or changes a role directly.,Server and direct database requests fail. Original records remain intact.,Pending integration
+T05,"Submit oversized media, a renamed executable and a valid geotagged photo.",Reject the first two. Only a sanitized derivative of the last becomes visible.,Pending integration
+T06,Buyer blocks seller during a pending confirmation.,Contact stops across devices. Evidence stays available to authorized case staff.,Pending integration
+T07,Both parties confirm twice after network interruption.,"One completion, one metric event and one future review entitlement per party.",Pending integration
+T08,Expiry job runs late or twice.,"No renewed, hidden, completed or newly reserved listing is accidentally republished.",Pending integration
+T09,Moderator attempts unrelated chat access or self-review.,Denial logged. Independent reviewer can resolve the appeal.,Pending integration
+T10,Delete a member with an open investigation.,Public activity disappears. Protected evidence follows the documented hold.,Pending integration
+T11,Simulate a failed deployment and restore backup.,"Prior release works, deletion records are replayed and no duplicate deals appear.",Pending integration
+T12,Open a bicycle from search and again through a request match. Send simultaneously from two tabs.,One thread for that buyer and listing. Each distinct message appears once. Seller receives a notification inside CampusMart.,Pending integration
+T13,A second buyer contacts the same seller. Try opening the first thread as this buyer and as an unassigned moderator.,"Both requests fail. No excerpts, prices, unread counts or notification previews leak.",Pending integration
+T14,Disconnect after sending. Reconnect and retry.,One persisted message in stable order. Marking read on one device clears the same student’s unread count across devices.,Pending integration
+T15,"Report one message, then block the sender.",Case contains the selected excerpt only. Queued alerts stop. No fresh conversation through a different product or request.,Pending integration
+T16,"Match a ₹3,500 bicycle on the deadline, then change price to ₹3,501 or shift pickup one day later.",The first match qualifies. The edited one disappears. A stale notification cannot start a hold.,Pending integration
+T17,"Accept a hold, queue two buyers, cancel and block the first queued buyer.",The next eligible buyer is notified. No identities leak. Only a new seller proposal and buyer acceptance can create a hold.,Pending integration
+T18,"Propose a price in text, then change the listing or agree to a different pickup time.",Free text does not change deal status. Stale terms cannot be accepted. Both sides see final agreed details.,Pending integration
+T19,"Share a listing link in a group. Open it while signed out, then with an ineligible account.","No photo, student information, private price discussion or pickup details appear. Active eligible accounts return to the listing.",Pending integration

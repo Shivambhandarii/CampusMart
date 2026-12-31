@@ -1,0 +1,243 @@
+@import "tailwindcss";
+@font-face {
+  font-family: Inter;
+  src: url(/Inter_400Regular.ttf);
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/Inter_700Bold.ttf);
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Manrope;
+  src: url(/Manrope_700Bold.ttf);
+  font-weight: 700;
+  font-display: swap;
+}
+@theme {
+  --color-teal-campus: #096459;
+  --color-ink: #163940;
+  --color-lime-campus: #d6f67e;
+  --color-mint: #d9f3e8;
+  --color-slate-campus: #50676a;
+  --font-display: Manrope, sans-serif;
+  --font-sans: Inter, sans-serif;
+}
+body {
+  background: #f6f9f8;
+  color: var(--color-ink);
+  font: 16px/1.5 var(--font-sans);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 23px max(6%, (100vw - 1240px)/2);
+  border-bottom: 1px solid #dbe5e1;
+  background: white;
+  font-size: 14px;
+  font-weight: 700;
+}
+main {
+  width: min(1140px, 92%);
+  margin: clamp(38px, 7vh, 90px) auto;
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  gap: 30px;
+}
+aside,
+section {
+  border-radius: 24px;
+  overflow: hidden;
+}
+aside {
+  background: var(--color-mint);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.intro {
+  padding: 48px 46px 12px;
+}
+h1,
+h2 {
+  font: 700 clamp(38px, 4vw, 56px)/1.09 var(--font-display);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+h1 {
+  margin: 22px 0 14px;
+}
+em {
+  font-style: normal;
+  color: var(--color-teal-campus);
+}
+.intro p {
+  max-width: 390px;
+}
+.art {
+  height: 260px;
+  background: url(/campus.png) right bottom/cover no-repeat;
+}
+section,
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  justify-content: center;
+}
+section {
+  padding: 42px;
+  background: white;
+  border: 1px solid #dbe5e1;
+  box-shadow: 0 12px 40px #16394006;
+}
+h2 {
+  font-size: 34px;
+}
+p,
+small {
+  color: var(--color-slate-campus);
+}
+.tag {
+  background: var(--color-mint);
+  border-radius: 40px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-teal-campus);
+  align-self: flex-start;
+}
+.intro .tag {
+  background: white;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 15px;
+}
+li:before {
+  content: "✓";
+  font-weight: bold;
+  color: var(--color-ink);
+  background: var(--color-lime-campus);
+  padding: 2px 7px;
+  border-radius: 50%;
+}
+label {
+  font-size: 14px;
+  font-weight: bold;
+}
+input {
+  display: block;
+  width: 100%;
+  padding: 13px 14px;
+  margin-top: 6px;
+  border: 1px solid #a7bdba;
+  border-radius: 12px;
+  font: 400 16px var(--font-sans);
+}
+button {
+  background: var(--color-teal-campus);
+  border-radius: 40px;
+  min-height: 48px;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+  padding: 12px 18px;
+}
+button span {
+  margin-left: 10px;
+}
+button:hover {
+  filter: brightness(0.9);
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.text,
+summary {
+  color: var(--color-teal-campus);
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+small {
+  text-align: center;
+}
+details {
+  border-top: 1px solid #dbe5e1;
+  padding-top: 16px;
+}
+details p,
+.note {
+  font-size: 14px;
+  padding: 12px;
+  background: #f2faf7;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+:focus-visible {
+  outline: 3px solid #096459;
+  outline-offset: 3px;
+}
+[role="alert"] {
+  color: #9c331f;
+}
+@media (max-width: 800px) {
+  header {
+    padding: 17px 16px;
+    font-size: 12px;
+  }
+  header img {
+    width: 150px;
+  }
+  main {
+    max-width: 510px;
+    grid-template-columns: 100%;
+    margin: 18px auto;
+    gap: 16px;
+  }
+  .intro {
+    position: absolute;
+    padding: 0 13px;
+    z-index: 1;
+    align-self: flex-start;
+  }
+  .intro p,
+  .intro .tag {
+    display: none;
+  }
+  h1 {
+    font-size: clamp(17px, 5vw, 24px);
+    margin: 0;
+  }
+  .art {
+    height: 145px;
+    background-image:
+      linear-gradient(90deg, #d9f3e8 42%, transparent 72%), url(/campus.png);
+    width: 100%;
+  }
+  aside {
+    position: relative;
+    justify-content: center;
+  }
+  section {
+    padding: 23px;
+    gap: 15px;
+  }
+  h2 {
+    font-size: 27px;
+  }
+  section,
+  aside {
+    border-radius: 16px;
+  }
+}

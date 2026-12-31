@@ -1,0 +1,73 @@
+﻿Screen,Name,Release,Week,Domain,Mobile,Laptop
+01,Welcome to CampusMart,P0,2,Identity,390,1440
+02,Verify institute email,P0,2,Identity,390,1440
+03,Check your inbox,P0,2,Identity,390,1440
+04,Community agreement,P0,2,Identity,390,1440
+05,Your profile,P0,2,Identity,390,1440
+06,Access needs review,P0,2,Identity,390,1440
+07,Find it on campus,P0,3,Marketplace,390,1440
+08,Explore,P0,3,Marketplace,390,1440
+09,Refine results,P0,3,Marketplace,390,1440
+10,Hero Sprint,P0,3,Marketplace,390,1440
+11,Photos & condition,P0,3,Marketplace,390,1440
+12,Seller profile,P0,3,Marketplace,390,1440
+13,What would you like to do?,P0,3,Marketplace,390,1440
+14,Describe your item,P0,3,Marketplace,390,1440
+15,Add original photos,P0,3,Marketplace,390,1440
+16,Price & pickup,P0,3,Marketplace,390,1440
+17,Preview your listing,P0,3,Marketplace,390,1440
+18,My listings,P0,3,Marketplace,390,1440
+19,Manage bicycle,P0,3,Marketplace,390,1440
+20,Share safely,P0,3,Marketplace,390,1440
+21,What do you need?,P0,6,Demand and account,390,1440
+22,Review request,P0,6,Demand and account,390,1440
+23,Students need,P0,6,Demand and account,390,1440
+24,Offer my item,P0,6,Demand and account,390,1440
+25,Matches for you,P0,6,Demand and account,390,1440
+26,No matching items,P0,6,Demand and account,390,1440
+27,Inbox,P0,4,Messaging,390,1440
+28,Chat with Shivam,P0,4,Messaging,390,1440
+29,Chat with Aditi,P0,4,Messaging,390,1440
+30,Conversation options,P0,4,Messaging,390,1440
+31,Propose pickup,P0,5,Handover,390,1440
+32,Confirm pickup?,P0,5,Handover,390,1440
+33,Pickup booked,P0,5,Handover,390,1440
+34,Change pickup,P0,5,Handover,390,1440
+35,Currently reserved,P0,5,Handover,390,1440
+36,Your waitlist,P0,5,Handover,390,1440
+37,Did you collect it?,P0,5,Handover,390,1440
+38,Awaiting confirmation,P0,5,Handover,390,1440
+39,Handover issue,P0,5,Handover,390,1440
+40,My handovers,P0,5,Handover,390,1440
+41,Notifications,P0,6,Demand and account,390,1440
+42,Profile & settings,P0,6,Demand and account,390,1440
+43,Safety centre,P0,6,Demand and account,390,1440
+44,Review your report,P0,6,Demand and account,390,1440
+45,Block this member?,P0,6,Demand and account,390,1440
+46,My cases,P0,6,Demand and account,390,1440
+47,Appeal a decision,P0,6,Demand and account,390,1440
+48,Privacy & sessions,P0,6,Demand and account,390,1440
+49,Saved items & alerts,P1,Deferred,Future,390,1440
+50,Make an offer,P1,Deferred,Future,390,1440
+51,Sell again,P1,Deferred,Future,390,1440
+52,Campus price history,P1,Deferred,Future,390,1440
+53,Review your trade,P1,Deferred,Future,390,1440
+54,Bundles & deadlines,P1,Deferred,Future,390,1440
+55,Rent or exchange,P2,Deferred,Future,390,1440
+56,Assisted trade options,P2,Deferred,Future,390,1440
+A01,Staff sign-in,P0,2,Identity,390,1440
+A02,Operations overview,P0,7,Staff operations,390,1440
+A03,Report queue,P0,7,Staff operations,390,1440
+A04,Case workspace,P0,7,Staff operations,390,1440
+A05,Decision preview,P0,7,Staff operations,390,1440
+A06,Listings & requests,P0,7,Staff operations,390,1440
+A07,Demand & matches,P0,7,Staff operations,390,1440
+A08,Members & restrictions,P0,7,Staff operations,390,1440
+A09,Holds & waitlists,P0,7,Staff operations,390,1440
+A10,Handover disputes,P0,7,Staff operations,390,1440
+A11,Independent appeals,P0,7,Staff operations,390,1440
+A12,Marketplace analytics,P0,7,Staff operations,390,1440
+A13,Service health,P0,7,Staff operations,390,1440
+A14,Privacy requests,P0,7,Staff operations,390,1440
+A15,Settings & approvals,P0,7,Staff operations,390,1440
+A16,Audit & recovery,P0,7,Staff operations,390,1440
