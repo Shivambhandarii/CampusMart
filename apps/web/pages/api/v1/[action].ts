@@ -17,7 +17,7 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
     )
       return res.status(503).json({ error: "Registration unavailable" });
     if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()) {
-      console.error("INIT_02");
+      console.error("INIT_09");
       return res.status(503).json({ error: "Registration unavailable" });
     }
   } else if (

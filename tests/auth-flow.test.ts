@@ -35,7 +35,16 @@ test("hosted email sign-in startup uses the Admin SDK and fails closed", () => {
   const fixture = fileURLToPath(
     new URL("./fixtures/hosted-startup.mjs", import.meta.url),
   );
-  for (const scenario of ["wrapped", "invalid", "unsafe", "collision"]) {
+  for (const scenario of [
+    "wrapped",
+    "missing",
+    "syntax",
+    "invalid",
+    "mismatch",
+    "sdk",
+    "unsafe",
+    "collision",
+  ]) {
     const result = spawnSync(
       process.execPath,
       ["--import", "tsx", fixture, scenario],

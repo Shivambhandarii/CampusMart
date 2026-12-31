@@ -6,6 +6,7 @@ import {
   parseIdentity,
   startup,
   StartupFailure,
+  startupStage,
 } from "../services/api/bootstrap.js";
 
 const project = "demo-campusmart";
@@ -100,8 +101,9 @@ test("ambiguous, incomplete and cross-project inputs fail without leaking input"
     assert.throws(
       () => parseIdentity(input, project),
       (e: unknown) =>
-        e instanceof Error &&
-        e.message === "Invalid startup input" &&
+        e instanceof StartupFailure &&
+        ["INIT_10", "INIT_11", "INIT_12"].includes(startupStage(e) ?? "") &&
+        e.message === e.stage &&
         !("cause" in e),
     );
   }

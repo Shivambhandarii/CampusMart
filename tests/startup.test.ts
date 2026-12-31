@@ -182,6 +182,11 @@ for (const code of [
   "INIT_06",
   "INIT_07",
   "INIT_08",
+  "INIT_09",
+  "INIT_10",
+  "INIT_11",
+  "INIT_12",
+  "INIT_13",
 ] as const) {
   test(code + " discards exception text and properties", () => {
     assert.throws(

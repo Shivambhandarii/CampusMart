@@ -1,6 +1,16 @@
 // Keep runtime diagnostics independent of exception text and configuration.
 export type StartupStage =
-  "INIT_02" | "INIT_03" | "INIT_05" | "INIT_06" | "INIT_07" | "INIT_08";
+  | "INIT_02"
+  | "INIT_03"
+  | "INIT_05"
+  | "INIT_06"
+  | "INIT_07"
+  | "INIT_08"
+  | "INIT_09"
+  | "INIT_10"
+  | "INIT_11"
+  | "INIT_12"
+  | "INIT_13";
 
 export class StartupFailure extends Error {
   constructor(readonly stage: StartupStage) {
@@ -33,6 +43,16 @@ export function startupStage(error: unknown): StartupStage | undefined {
       return "INIT_07";
     case "INIT_08":
       return "INIT_08";
+    case "INIT_09":
+      return "INIT_09";
+    case "INIT_10":
+      return "INIT_10";
+    case "INIT_11":
+      return "INIT_11";
+    case "INIT_12":
+      return "INIT_12";
+    case "INIT_13":
+      return "INIT_13";
     default:
       return undefined;
   }
@@ -132,7 +152,7 @@ export function ownedAppSlot<A extends object>(
 
 // Accept one deployment wrapper around a complete JSON object. Never use
 // shell expansion, read a path, or forward parser exceptions to the caller.
-export function parseIdentity(input: string, project: string) {
+function decodeIdentity(input: string): unknown {
   const invalid = () => new Error("Invalid startup input");
   function decode(text: string): unknown {
     try {
@@ -188,12 +208,17 @@ export function parseIdentity(input: string, project: string) {
     if (typeof value !== "string") throw invalid();
     raw = value;
   }
-  const data = decode(
+  return decode(
     raw.replace(
       /("(?:private_key|privateKey)"\s*:\s*")([^"]*)(")/g,
       (_, start, value, end) => start + value.replace(/\r\n?|\n/g, "\\n") + end,
     ),
   );
+}
+
+export function parseIdentity(input: string, project: string) {
+  const data = startup("INIT_10", () => decodeIdentity(input));
+  const invalid = () => new StartupFailure("INIT_11");
   if (!data || typeof data !== "object" || Array.isArray(data)) throw invalid();
 
   // Google downloads and Admin SDK objects use different names. Only accept
@@ -216,13 +241,14 @@ export function parseIdentity(input: string, project: string) {
   const clientEmail = sdk ? fields.clientEmail : fields.client_email;
   const privateKey = sdk ? fields.privateKey : fields.private_key;
   if (
-    projectId !== project ||
+    typeof projectId !== "string" ||
     typeof clientEmail !== "string" ||
     !clientEmail.trim() ||
     typeof privateKey !== "string" ||
     !privateKey.trim()
   )
     throw invalid();
+  if (projectId !== project) throw new StartupFailure("INIT_12");
   // Windows single-line paste may collapse physical PEM line breaks into spaces.
   // Keep all non-whitespace bytes intact. The Admin SDK still validates the key.
   let pem = privateKey.replace(/\\r\\n|\\n|\r\n?/g, "\n").trim();

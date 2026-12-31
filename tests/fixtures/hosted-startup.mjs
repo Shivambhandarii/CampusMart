@@ -15,7 +15,11 @@ net.Socket.prototype.connect = globalThis.fetch = () => {
 const diagnostics = [];
 console.error = (...args) => {
   diagnostics.push(
-    args.length === 1 && /^INIT_0[278]$/.test(args[0]) ? args[0] : "unexpected",
+    args.length === 1 &&
+      typeof args[0] === "string" &&
+      /^INIT_(?:0[789]|1[0-3])$/.test(args[0])
+      ? args[0]
+      : "unexpected",
   );
 };
 
@@ -57,13 +61,20 @@ async function check() {
   const privateKey = generateKeyPairSync("rsa", { modulusLength: 2048 })
     .privateKey.export({ type: "pkcs8", format: "pem" })
     .toString();
-  const json = JSON.stringify({
+  const identity = {
     projectId,
     privateKey,
     clientEmail: "offline@example.invalid",
-  });
-  process.env.FIREBASE_SERVICE_ACCOUNT_JSON =
-    scenario === "invalid" ? "{}" : '"' + json + '"';
+  };
+  const inputs = {
+    syntax: '{"synthetic-marker":',
+    invalid: '{"type":"synthetic-marker"}',
+    mismatch: JSON.stringify({ ...identity, projectId: "other-project" }),
+    sdk: JSON.stringify({ ...identity, privateKey: "synthetic-marker" }),
+  };
+  if (scenario !== "missing")
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON =
+      inputs[scenario] ?? '"' + JSON.stringify(identity) + '"';
   if (scenario === "unsafe")
     process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
   const other =
@@ -96,7 +107,11 @@ async function check() {
     assert.equal(first, 503);
     assert.equal(await request(route, "GET"), 503);
     const expected = {
-      invalid: "INIT_02",
+      missing: "INIT_09",
+      syntax: "INIT_10",
+      invalid: "INIT_11",
+      mismatch: "INIT_12",
+      sdk: "INIT_13",
       unsafe: "INIT_07",
       collision: "INIT_08",
     }[scenario];
