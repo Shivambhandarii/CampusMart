@@ -41,12 +41,12 @@ Register the web app in the CampusMart project and use its SDK configuration for
 
 ## Single-site Vercel deployment
 
-Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.app. This replaces the separate-host steps above for this deployment. Use the repository root. The production build supplies the relative API path, Firebase project ID, auth domain and web app ID. Set the following in the Vercel production environment before redeploying.
+Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.app. This replaces the separate-host steps above for this deployment. Use the repository root. The production build supplies the relative API path, Firebase project ID, auth domain web app ID and public reCAPTCHA Enterprise site key. Register the production key with Firebase App Check before launch. Set the following in the Vercel production environment before redeploying.
 
 | Variable | Required value |
 | --- | --- |
 | NEXT_PUBLIC_FIREBASE_KEY | Web SDK API key for campusmart-e130f |
-| NEXT_PUBLIC_APPCHECK_SITE_KEY | Public reCAPTCHA Enterprise site key registered with Firebase App Check for this web app |
+| NEXT_PUBLIC_APPCHECK_SITE_KEY | Optional override when rotating the public reCAPTCHA Enterprise site key |
 | FIREBASE_SERVICE_ACCOUNT_JSON | Sensitive server-only JSON for a dedicated CampusMart identity with Firestore data access and Firebase Auth user read access. Never paste into source, chat or a public variable. |
 | STUDENT_DOMAIN | Confirmed exact IIT Roorkee student-only domain without @ |
 | ELIGIBLE_UNTIL | Approved future semester cutoff as ISO 8601 with timezone |

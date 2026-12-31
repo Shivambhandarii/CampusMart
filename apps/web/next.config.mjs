@@ -1,12 +1,15 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const hosted = process.env.VERCEL_ENV === "production";
+// Public Enterprise site key for the CampusMart production domain.
+const siteKey =
+  process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY ||
+  "6Ld_c1UuAAAAAPqG5tvIizVvjBrL0ifIvWG-GvaG";
 const enabled =
   hosted &&
   !!(
     process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
     process.env.NEXT_PUBLIC_FIREBASE_KEY &&
-    process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY &&
     process.env.STUDENT_DOMAIN &&
     Date.parse(process.env.ELIGIBLE_UNTIL) > Date.now()
   );
@@ -27,6 +30,7 @@ export default {
   },
   env: hosted
     ? {
+        NEXT_PUBLIC_APPCHECK_SITE_KEY: siteKey,
         NEXT_PUBLIC_API: "/api",
         NEXT_PUBLIC_PROJECT_ID: "campusmart-e130f",
         NEXT_PUBLIC_AUTH_DOMAIN: "campusmart-e130f.firebaseapp.com",
