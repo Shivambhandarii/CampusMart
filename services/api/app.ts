@@ -3,6 +3,7 @@ import {
   parseIdentity,
   startup,
   ownedAppSlot,
+  StartupFailure,
 } from "./bootstrap.js";
 import express from "express";
 import { randomBytes, createHash } from "node:crypto";
@@ -78,8 +79,11 @@ function firebaseOptions(projectId: string, local: boolean): AppOptions {
   const options: AppOptions = { projectId };
   if (!local) {
     const secret = env.FIREBASE_SERVICE_ACCOUNT_JSON;
-    if (env.VERCEL && !secret?.trim()) throw Error("Invalid startup input");
-    if (secret) options.credential = cert(parseIdentity(secret, projectId));
+    if (env.VERCEL && !secret?.trim()) throw new StartupFailure("INIT_09");
+    if (secret) {
+      const identity = parseIdentity(secret, projectId);
+      options.credential = startup("INIT_13", () => cert(identity));
+    }
   }
   return options;
 }
@@ -104,9 +108,8 @@ const withOwnedApp = ownedAppSlot<App>(
 
 export const getBackend = onceReady(async () => {
   const { projectId, runtime } = startup("INIT_07", readValidatedRuntime);
-  const options = startup("INIT_02", () =>
-    firebaseOptions(projectId, runtime.local),
-  );
+  // Preserve each fixed stage. onceReady maps unclassified errors to INIT_02.
+  const options = firebaseOptions(projectId, runtime.local);
   return withOwnedApp(
     () => initializeApp(options, appName),
     (firebaseApp) =>
