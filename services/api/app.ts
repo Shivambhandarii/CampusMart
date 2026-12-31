@@ -69,13 +69,19 @@ function readValidatedRuntime() {
     env.FIRESTORE_EMULATOR_HOST
   )
     throw Error("Unsafe live configuration");
+  return { projectId, runtime: { local, origin, key, domain } };
+}
+
+// Keep option construction separate from environment guards and app ownership.
+// Stage codes are server-only. Do not log input values or SDK exceptions.
+function firebaseOptions(projectId: string, local: boolean): AppOptions {
   const options: AppOptions = { projectId };
   if (!local) {
     const secret = env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (env.VERCEL && !secret?.trim()) throw Error("Invalid startup input");
     if (secret) options.credential = cert(parseIdentity(secret, projectId));
   }
-  return { options, runtime: { local, origin, key, domain } };
+  return options;
 }
 
 function initializeServices(firebaseApp: App, local: boolean) {
@@ -97,7 +103,10 @@ const withOwnedApp = ownedAppSlot<App>(
 );
 
 export const getBackend = onceReady(async () => {
-  const { options, runtime } = startup("INIT_02", readValidatedRuntime);
+  const { projectId, runtime } = startup("INIT_07", readValidatedRuntime);
+  const options = startup("INIT_02", () =>
+    firebaseOptions(projectId, runtime.local),
+  );
   return withOwnedApp(
     () => initializeApp(options, appName),
     (firebaseApp) =>

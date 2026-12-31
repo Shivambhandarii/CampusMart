@@ -38,6 +38,74 @@ test("synthetic startup inputs preserve the same identity across deployment quot
     cert(id);
   }
 });
+
+test("SDK names and deployment wrappers preserve the exact synthetic identity", () => {
+  const sdk = JSON.stringify({
+    projectId: project,
+    clientEmail: fixture.client_email,
+    privateKey: pem,
+  });
+  const wrapped = Buffer.from(raw)
+    .toString("base64")
+    .match(/.{1,64}/g)!
+    .join("\r\n");
+  const pretty = JSON.stringify(
+    { ...fixture, type: "service_account" },
+    null,
+    2,
+  );
+  for (const input of [
+    sdk,
+    sdk.replaceAll("\\n", "\r\n"),
+    '"' + raw + '"',
+    'FIREBASE_SERVICE_ACCOUNT_JSON="' + pretty + '"',
+    pretty.replaceAll('"', '\\"'),
+    JSON.stringify(pretty).slice(1, -1),
+    wrapped,
+    "'" + wrapped + "'",
+    JSON.stringify(wrapped),
+    '"' + wrapped + '"',
+    "'" + JSON.stringify(raw) + "'",
+    Buffer.from(JSON.stringify(raw)).toString("base64"),
+  ]) {
+    const id = parseIdentity(input, project);
+    assert.ok(
+      id.projectId === project &&
+        id.clientEmail === fixture.client_email &&
+        id.privateKey === pem,
+    );
+    cert(id);
+  }
+});
+
+test("ambiguous, incomplete and cross-project inputs fail without leaking input", () => {
+  const sdk = {
+    projectId: project,
+    clientEmail: fixture.client_email,
+    privateKey: pem,
+  };
+  for (const input of [
+    JSON.stringify({ ...fixture, projectId: "another" }),
+    JSON.stringify({ ...fixture, clientEmail: "unexpected@example.invalid" }),
+    JSON.stringify({ ...fixture, privateKey: "invalid" }),
+    JSON.stringify({ ...fixture, type: "authorized_user" }),
+    JSON.stringify({ ...sdk, projectId: "another" }),
+    JSON.stringify({ ...sdk, privateKey: undefined }),
+    JSON.stringify({ ...sdk, project_id: "another" }),
+    '"' + raw,
+    raw + " extra",
+    Buffer.from(raw).toString("base64") + "!",
+    JSON.stringify(JSON.stringify(raw)),
+  ]) {
+    assert.throws(
+      () => parseIdentity(input, project),
+      (e: unknown) =>
+        e instanceof Error &&
+        e.message === "Invalid startup input" &&
+        !("cause" in e),
+    );
+  }
+});
 test("malformed inputs and wrong projects fail closed", () => {
   for (const value of [
     "",
