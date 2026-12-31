@@ -20,10 +20,6 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
       console.error("INIT_02");
       return res.status(503).json({ error: "Registration unavailable" });
     }
-    process.env.CM_MODE = "live";
-    process.env.WEB_ORIGIN = "https://campus-mart-omega-nine.vercel.app";
-    process.env.FIREBASE_PROJECT_ID = "campusmart-e130f";
-    process.env.FIREBASE_WEB_KEY = process.env.NEXT_PUBLIC_FIREBASE_KEY;
   } else if (
     process.env.CM_MODE !== "emulator" ||
     process.env.NODE_ENV === "production"
@@ -32,7 +28,10 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
   }
   let dispatching = false;
   try {
-    const { app } = await import("../../../../../services/api/app");
+    // Keep startup inside this error boundary, in the same server bundle.
+    const { app } = await import(
+      /* webpackMode: "eager" */ "../../../../../services/api/app"
+    );
     dispatching = true;
     req.url = "/v1/" + action;
     app(req, res);

@@ -16,6 +16,10 @@ import {
   requestLink,
 } from "../../packages/contracts/auth.js";
 
+// Do not mutate process.env per request or depend on a previous request
+// to populate the server's runtime options.
+const hosted =
+  process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production";
 const env = process.env;
 function required(k: string) {
   const val = env[k];
@@ -23,10 +27,15 @@ function required(k: string) {
   return val;
 }
 const { local, origin, key, domain } = startup("INIT_02", () => {
-  const local = required("CM_MODE") === "emulator",
-    projectId = required("FIREBASE_PROJECT_ID");
-  const origin = required("WEB_ORIGIN"),
-    key = required("FIREBASE_WEB_KEY");
+  const local = !hosted && required("CM_MODE") === "emulator",
+    projectId = hosted ? "campusmart-e130f" : required("FIREBASE_PROJECT_ID");
+  const origin = hosted
+      ? "https://campus-mart-omega-nine.vercel.app"
+      : required("WEB_ORIGIN"),
+    key = hosted
+      ? process.env.NEXT_PUBLIC_FIREBASE_KEY
+      : required("FIREBASE_WEB_KEY");
+  if (!key) throw Error("Invalid startup input");
   const domain = local
     ? required("STUDENT_DOMAIN").toLowerCase()
     : instituteDomain;
@@ -41,7 +50,7 @@ const { local, origin, key, domain } = startup("INIT_02", () => {
     env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
     env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
   } else if (
-    env.CM_MODE !== "live" ||
+    (!hosted && env.CM_MODE !== "live") ||
     !origin.startsWith("https://") ||
     projectId !== "campusmart-e130f" ||
     env.FIREBASE_AUTH_EMULATOR_HOST ||
