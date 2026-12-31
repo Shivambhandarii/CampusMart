@@ -205,7 +205,7 @@ export default function Page() {
                     value={email}
                     onChange={(e) => mail(e.target.value)}
                     placeholder={
-                      local ? "aditi@campus.test" : "Your institute email"
+                      local ? "aditi@campus.test" : "yourname@iitr.ac.in"
                     }
                   />
                 </label>

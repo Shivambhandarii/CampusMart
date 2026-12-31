@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eligibleEmail, canResume } from "../packages/domain/access.js";
+import {
+  eligibleEmail,
+  canResume,
+  instituteDomain,
+} from "../packages/domain/access.js";
 import { profile, exchange } from "../packages/contracts/auth.js";
 test("self-registration accepts exact student domain only", () => {
   assert(eligibleEmail(" A@campus.test ", "campus.test"));
@@ -8,13 +12,19 @@ test("self-registration accepts exact student domain only", () => {
   assert(eligibleEmail("b@campus.test", "campus.test"));
   assert(!eligibleEmail("b@gmail.com", "campus.test"));
 });
-test("expiry, revocation and suspension fail closed", () => {
-  const m = { status: "active", eligibleUntil: 200, sessionVersion: 2 },
+test("pilot accepts only the exact IIT Roorkee domain", () => {
+  assert(eligibleEmail("student@IITR.AC.IN", instituteDomain));
+  assert(!eligibleEmail("student@dept.iitr.ac.in", instituteDomain));
+  assert(!eligibleEmail("student@iitr.ac.in.example.org", instituteDomain));
+});
+test("session expiry, revocation and suspension fail closed", () => {
+  const m = { status: "active", sessionVersion: 2 },
     s = { version: 2, expiresAt: 180 };
   assert(canResume(m, s, 120));
   assert(!canResume(m, s, 180));
   assert(!canResume({ ...m, status: "suspended" }, s, 120));
-  assert(!canResume({ ...m, eligibleUntil: 120 }, s, 120));
+  const legacy = { ...m, eligibleUntil: 100 };
+  assert(canResume(legacy, s, 120));
   assert(!canResume(m, { ...s, version: 1 }, 120));
   assert(!canResume(m, { ...s, revokedAt: 100 }, 120));
 });

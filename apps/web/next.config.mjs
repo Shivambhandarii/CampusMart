@@ -9,9 +9,7 @@ const enabled =
   hosted &&
   !!(
     process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
-    process.env.NEXT_PUBLIC_FIREBASE_KEY &&
-    process.env.STUDENT_DOMAIN &&
-    Date.parse(process.env.ELIGIBLE_UNTIL) > Date.now()
+    process.env.NEXT_PUBLIC_FIREBASE_KEY
   );
 export default {
   poweredByHeader: false,

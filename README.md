@@ -29,9 +29,9 @@ Run `npm run check`, `npm test` and `npm run build`. For the local browser test,
 
 ## Before live access
 
-Use separate CampusMart staging and production Firebase projects. Never reuse another app's credentials. Configure Firebase email-link sign-in and approved web domains, enable Firestore, review the rules and use restricted workload identity for the API. Configure App Check with reCAPTCHA Enterprise for the web app. Validate email delivery and abuse protections on real staging accounts. Set CM_MODE=live only on the API with a real project ID, web API key, approved exact IIT Roorkee student email domain and semester cutoff. Keep API settings private. Use same-site HTTPS hosts for WEB_ORIGIN and NEXT_PUBLIC_API. Set the web Firebase and App Check variables from that project's web app and rebuild.
+Use separate CampusMart staging and production Firebase projects. Never reuse another app's credentials. Configure Firebase email-link sign-in and approved web domains, enable Firestore, review the rules and use restricted workload identity for the API. Configure App Check with reCAPTCHA Enterprise for the web app. Validate email delivery and abuse protections on real staging accounts. Set CM_MODE=live only on the API with a real project ID, and web API key. Keep API settings private. Use same-site HTTPS hosts for WEB_ORIGIN and NEXT_PUBLIC_API. Set the web Firebase and App Check variables from that project's web app and rebuild.
 
-Students register themselves without an invitation list. Configure STUDENT_DOMAIN only after confirming the exact eligible domain. Do not open enrollment to a shared staff or alumni domain. The server cooldown covers this app's link endpoint only. Configure provider quotas and abuse protection separately. Firebase mailbox verification alone is not evidence of enrollment. Review privacy, eligibility for minors, support contacts and agreement copy before inviting real students. No production project, mail delivery, IAM, scheduled cleanup or institutional approval is included.
+Students register themselves without an invitation list. Production accepts verified @iitr.ac.in addresses only. Anyone with a mailbox on this domain can qualify, including non-students. Membership has no semester expiry. Sessions expire after 12 hours. Suspensions and revocations still apply. The server cooldown covers this app's link endpoint only. Configure provider quotas and abuse protection separately. Firebase mailbox verification alone is not evidence of enrollment. Review privacy, eligibility for minors, support contacts and agreement copy before inviting real students. No production project, mail delivery, IAM, scheduled cleanup or institutional approval is included.
 
 ## Firebase project
 
@@ -48,7 +48,5 @@ Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.ap
 | NEXT_PUBLIC_FIREBASE_KEY | Web SDK API key for campusmart-e130f |
 | NEXT_PUBLIC_APPCHECK_SITE_KEY | Optional override when rotating the public reCAPTCHA Enterprise site key |
 | FIREBASE_SERVICE_ACCOUNT_JSON | Sensitive server-only JSON for a dedicated CampusMart identity with Firestore data access and Firebase Auth user read access. Never paste into source, chat or a public variable. |
-| STUDENT_DOMAIN | Confirmed exact IIT Roorkee student-only domain without @ |
-| ELIGIBLE_UNTIL | Approved future semester cutoff as ISO 8601 with timezone |
 
 In Firebase Auth, enable email link and authorize the production hostname. Register that hostname for reCAPTCHA Enterprise. Keep client Firestore rules closed. Do not use a broad owner account. An incomplete deployment returns HTTP 503 on the API and keeps registration closed. Verify a real student link and repeat login after deployment. For standalone local testing use the existing npm scripts.

@@ -13,9 +13,7 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
       process.env.VERCEL_ENV !== "production" ||
       !process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
       !process.env.NEXT_PUBLIC_FIREBASE_KEY ||
-      !process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY ||
-      !process.env.STUDENT_DOMAIN ||
-      !(Date.parse(process.env.ELIGIBLE_UNTIL || "") > Date.now())
+      !process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY
     )
       return res.status(503).json({ error: "Registration unavailable" });
     process.env.CM_MODE = "live";

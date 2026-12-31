@@ -4,7 +4,11 @@ import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp, FieldValue } from "firebase-admin/firestore";
 import { getAppCheck } from "firebase-admin/app-check";
-import { canResume, eligibleEmail } from "../../packages/domain/access.js";
+import {
+  canResume,
+  eligibleEmail,
+  instituteDomain,
+} from "../../packages/domain/access.js";
 import {
   exchange,
   profile,
@@ -21,10 +25,10 @@ const local = required("CM_MODE") === "emulator",
   projectId = required("FIREBASE_PROJECT_ID");
 const origin = required("WEB_ORIGIN"),
   key = required("FIREBASE_WEB_KEY");
-const domain = required("STUDENT_DOMAIN").toLowerCase();
-const until = Date.parse(required("ELIGIBLE_UNTIL"));
-if (!Number.isFinite(until) || new URL(origin).origin !== origin)
-  throw Error("Invalid configuration");
+const domain = local
+  ? required("STUDENT_DOMAIN").toLowerCase()
+  : instituteDomain;
+if (new URL(origin).origin !== origin) throw Error("Invalid configuration");
 if (local) {
   if (
     projectId !== "demo-campusmart" ||
@@ -39,8 +43,7 @@ if (local) {
   !origin.startsWith("https://") ||
   projectId !== "campusmart-e130f" ||
   env.FIREBASE_AUTH_EMULATOR_HOST ||
-  env.FIRESTORE_EMULATOR_HOST ||
-  (!domain.endsWith(".iitr.ac.in") && domain !== "iitr.ac.in")
+  env.FIRESTORE_EMULATOR_HOST
 )
   throw Error("Unsafe live configuration");
 if (!getApps().length) {
@@ -55,8 +58,7 @@ const db = getFirestore(),
   auth = getAuth();
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const token = () => randomBytes(32).toString("hex");
-const allowed = (email: string) =>
-  Date.now() < until && eligibleEmail(email, domain);
+const allowed = (email: string) => eligibleEmail(email, domain);
 const cookie = local ? "cm-dev" : "__Host-cm";
 const options = {
   httpOnly: true,
@@ -149,19 +151,13 @@ app.post("/v1/session", async (req, res) => {
     ttl = 12 * 3600000;
   const success = await db.runTransaction(async (tx) => {
     const m = await tx.get(member);
-    if (
-      m.exists &&
-      (m.get("status") !== "active" ||
-        !(m.get("eligibleUntil")?.toMillis() > Date.now()))
-    )
-      return false;
+    if (m.exists && m.get("status") !== "active") return false;
     if (!m.exists)
       tx.create(member, {
         status: "active",
-        approvalRef: "verified-student-domain",
+        approvalRef: "verified-institute-domain",
         verifiedAt: now,
         sessionVersion: 1,
-        eligibleUntil: Timestamp.fromMillis(until),
         createdAt: now,
         updatedAt: now,
       });
@@ -199,7 +195,6 @@ app.use("/v1", async (req, res, next) => {
     !canResume(
       {
         status: m.status,
-        eligibleUntil: m.eligibleUntil.toMillis(),
         sessionVersion: m.sessionVersion,
       },
       {
@@ -241,7 +236,6 @@ app.post("/v1/profile", async (req, res) => {
     if (
       m.get("sessionVersion") !== version ||
       m.get("status") !== "active" ||
-      m.get("eligibleUntil").toMillis() <= Date.now() ||
       !s.exists ||
       s.get("revokedAt") ||
       s.get("expiresAt").toMillis() <= Date.now()
