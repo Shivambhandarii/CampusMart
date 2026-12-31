@@ -122,7 +122,7 @@ test("independent loaders never adopt or dispose an already registered app", asy
   const first = await loader()(create, (a) => a);
   await assert.rejects(
     loader()(create, (a) => a),
-    (e: unknown) => safeFailure(e, "INIT_02"),
+    (e: unknown) => safeFailure(e, "INIT_08"),
   );
   assert.equal(app, first);
   assert.equal(creates, 1);
@@ -146,7 +146,7 @@ test("creation errors never dispose an app registered by another loader", async 
       },
       () => true,
     ),
-    (e: unknown) => safeFailure(e, "INIT_02"),
+    (e: unknown) => safeFailure(e, "INIT_08"),
   );
   assert.equal(disposals, 0);
 });
@@ -169,13 +169,20 @@ test("replacement while building cannot be returned or deleted", async () => {
         return true;
       },
     ),
-    (e: unknown) => safeFailure(e, "INIT_02"),
+    (e: unknown) => safeFailure(e, "INIT_08"),
   );
   assert.equal(app, foreign);
   assert.equal(disposals, 0);
 });
 
-for (const code of ["INIT_02", "INIT_03", "INIT_05", "INIT_06"] as const) {
+for (const code of [
+  "INIT_02",
+  "INIT_03",
+  "INIT_05",
+  "INIT_06",
+  "INIT_07",
+  "INIT_08",
+] as const) {
   test(code + " discards exception text and properties", () => {
     assert.throws(
       () =>
@@ -225,7 +232,7 @@ test("cleanup failure retries only the owned app and never publishes partial ser
   );
   await assert.rejects(get(), (e: unknown) => safeFailure(e, "INIT_06"));
   time += 1000;
-  await assert.rejects(get(), (e: unknown) => safeFailure(e, "INIT_02"));
+  await assert.rejects(get(), (e: unknown) => safeFailure(e, "INIT_08"));
   assert.equal(creates, 1);
   time += 2000;
   assert.equal(await get(), "ready");
@@ -381,7 +388,7 @@ for (const state of ["empty", "unreadable"]) {
       unavailable = false;
       for (const delay of [1000, 2000, 60000]) {
         time += delay;
-        await assert.rejects(get(), (e: unknown) => safeFailure(e, "INIT_02"));
+        await assert.rejects(get(), (e: unknown) => safeFailure(e, "INIT_08"));
       }
       assert.equal(creates, 1);
       assert.ok(

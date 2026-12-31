@@ -1,5 +1,6 @@
 // Keep runtime diagnostics independent of exception text and configuration.
-export type StartupStage = "INIT_02" | "INIT_03" | "INIT_05" | "INIT_06";
+export type StartupStage =
+  "INIT_02" | "INIT_03" | "INIT_05" | "INIT_06" | "INIT_07" | "INIT_08";
 
 export class StartupFailure extends Error {
   constructor(readonly stage: StartupStage) {
@@ -28,6 +29,10 @@ export function startupStage(error: unknown): StartupStage | undefined {
       return "INIT_05";
     case "INIT_06":
       return "INIT_06";
+    case "INIT_07":
+      return "INIT_07";
+    case "INIT_08":
+      return "INIT_08";
     default:
       return undefined;
   }
@@ -85,7 +90,7 @@ export function ownedAppSlot<A extends object>(
   async function cleanup(app: A) {
     if (current() === app) {
       await dispose(app);
-      if (current() === app) throw new StartupFailure("INIT_02");
+      if (current() === app) throw new StartupFailure("INIT_08");
     }
     stale = undefined;
   }
@@ -93,26 +98,26 @@ export function ownedAppSlot<A extends object>(
     create: () => A,
     build: (app: A) => T,
   ): Promise<T> {
-    if (retired) throw new StartupFailure("INIT_02");
+    if (retired) throw new StartupFailure("INIT_08");
     if (stale) {
       const owned = stale;
       try {
-        if (current() !== owned) throw new StartupFailure("INIT_02");
+        if (current() !== owned) throw new StartupFailure("INIT_08");
         await cleanup(owned);
       } catch {
         rememberFailure(owned);
-        throw new StartupFailure("INIT_02");
+        throw new StartupFailure("INIT_08");
       }
     }
     // Lookup and synchronous creation must remain in the same event-loop turn.
-    const app = startup("INIT_02", () => {
-      if (current() !== undefined) throw new StartupFailure("INIT_02");
+    const app = startup("INIT_08", () => {
+      if (current() !== undefined) throw new StartupFailure("INIT_08");
       return create();
     });
     try {
-      if (current() !== app) throw new StartupFailure("INIT_02");
+      if (current() !== app) throw new StartupFailure("INIT_08");
       const result = await build(app);
-      if (current() !== app) throw new StartupFailure("INIT_02");
+      if (current() !== app) throw new StartupFailure("INIT_08");
       return result;
     } catch (failure) {
       try {
@@ -120,59 +125,107 @@ export function ownedAppSlot<A extends object>(
       } catch {
         rememberFailure(app);
       }
-      throw new StartupFailure(startupStage(failure) ?? "INIT_02");
+      throw new StartupFailure(startupStage(failure) ?? "INIT_08");
     }
   };
 }
 
-// Accept raw JSON and a single extra layer of quoting from deployment tools.
-// Repair literal line breaks only inside the PEM field. Never change its payload.
+// Accept one deployment wrapper around a complete JSON object. Never use
+// shell expansion, read a path, or forward parser exceptions to the caller.
 export function parseIdentity(input: string, project: string) {
   const invalid = () => new Error("Invalid startup input");
-  function decode(raw: string): unknown {
-    const text = raw.trim();
-    const normalized = text.replace(
-      /("private_key"\s*:\s*")([^"]*)(")/g,
-      (_, start, value, end) => start + value.replace(/\r\n?|\n/g, "\\n") + end,
-    );
+  function decode(text: string): unknown {
     try {
-      return JSON.parse(normalized);
+      return JSON.parse(text);
     } catch {
       throw invalid();
     }
   }
-  // Accept a complete dotenv assignment or a single base64 JSON document.
-  // Do not evaluate shell syntax or interpolate environment references.
+
   let raw = input.trim().replace(/^FIREBASE_SERVICE_ACCOUNT_JSON\s*=\s*/, "");
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
-    const bytes = Buffer.from(raw, "base64");
-    if (bytes.toString("base64").replace(/=+$/, "") !== raw.replace(/=+$/, ""))
+  if (raw.startsWith("'") && raw.endsWith("'")) {
+    raw = raw.slice(1, -1).trim();
+  }
+  if (raw.startsWith('"') && raw.endsWith('"')) {
+    const inner = raw.slice(1, -1).trim();
+    // A dotenv-style pair around a literal object differs from a JSON string.
+    if (
+      (/^\{\s*"/.test(inner) && inner.endsWith("}")) ||
+      /^[A-Za-z0-9+/= \t\r\n]+$/.test(inner)
+    ) {
+      raw = inner;
+    } else {
+      const value = decode(raw);
+      if (typeof value !== "string") throw invalid();
+      raw = value.trim();
+    }
+  }
+
+  // Base64 transports can wrap at 64 or 76 columns. Require a canonical
+  // round trip, allowing ASCII line wrapping and optional trailing padding.
+  const compact = raw.replace(/[ \t\r\n]/g, "");
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(compact)) {
+    const bytes = Buffer.from(compact, "base64");
+    const encoded = bytes.toString("base64");
+    if (encoded !== compact && encoded.replace(/=+$/, "") !== compact)
       throw invalid();
-    raw = bytes.toString("utf8").trim();
+    try {
+      raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes).trim();
+    } catch {
+      throw invalid();
+    }
+    // Existing deployments can encode a JSON string containing the object.
+    if (raw.startsWith('"')) {
+      const value = decode(raw);
+      if (typeof value !== "string") throw invalid();
+      raw = value.trim();
+    }
   }
-  if (raw.startsWith('{\\"') && raw.endsWith("}")) {
-    raw = decode('"' + raw + '"') as string;
+
+  // Some tools escape the inner quotes without adding an outer string.
+  if (/^\{(?:\s|\\[nrt])*\\"/.test(raw) && raw.endsWith("}")) {
+    const value = decode('"' + raw.replace(/[\t\r\n]/g, " ") + '"');
+    if (typeof value !== "string") throw invalid();
+    raw = value;
   }
-  let data = decode(
-    raw.startsWith("'") && raw.endsWith("'") ? raw.slice(1, -1) : raw,
+  const data = decode(
+    raw.replace(
+      /("(?:private_key|privateKey)"\s*:\s*")([^"]*)(")/g,
+      (_, start, value, end) => start + value.replace(/\r\n?|\n/g, "\\n") + end,
+    ),
   );
-  if (typeof data === "string") data = decode(data);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw invalid();
-  const { project_id, client_email, private_key } = data as Record<
-    string,
-    unknown
-  >;
+
+  // Google downloads and Admin SDK objects use different names. Only accept
+  // one complete set of fields, never a mixture or a different identity type.
+  const fields: Record<string, unknown> = Object.assign(
+    Object.create(null),
+    data,
+  );
+  if ("type" in fields && fields.type !== "service_account") throw invalid();
+  const sdk =
+    "projectId" in fields || "clientEmail" in fields || "privateKey" in fields;
   if (
-    project_id !== project ||
-    typeof client_email !== "string" ||
-    !client_email.trim() ||
-    typeof private_key !== "string" ||
-    !private_key.trim()
+    sdk &&
+    ("project_id" in fields ||
+      "client_email" in fields ||
+      "private_key" in fields)
+  )
+    throw invalid();
+  const projectId = sdk ? fields.projectId : fields.project_id;
+  const clientEmail = sdk ? fields.clientEmail : fields.client_email;
+  const privateKey = sdk ? fields.privateKey : fields.private_key;
+  if (
+    projectId !== project ||
+    typeof clientEmail !== "string" ||
+    !clientEmail.trim() ||
+    typeof privateKey !== "string" ||
+    !privateKey.trim()
   )
     throw invalid();
   // Windows single-line paste may collapse physical PEM line breaks into spaces.
   // Keep all non-whitespace bytes intact. The Admin SDK still validates the key.
-  let pem = private_key.replace(/\\r\\n|\\n|\r\n?/g, "\n").trim();
+  let pem = privateKey.replace(/\\r\\n|\\n|\r\n?/g, "\n").trim();
   const block =
     /^-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/.exec(
       pem,
@@ -189,7 +242,7 @@ export function parseIdentity(input: string, project: string) {
   }
   return {
     projectId: project,
-    clientEmail: client_email,
+    clientEmail,
     privateKey: pem + "\n",
   };
 }

@@ -30,3 +30,33 @@ test("offline API: email link, signup, profile, logout, returning login and repl
       ")",
   );
 });
+
+test("hosted email sign-in startup uses the Admin SDK and fails closed", () => {
+  const fixture = fileURLToPath(
+    new URL("./fixtures/hosted-startup.mjs", import.meta.url),
+  );
+  for (const scenario of ["wrapped", "invalid", "unsafe", "collision"]) {
+    const result = spawnSync(
+      process.execPath,
+      ["--import", "tsx", fixture, scenario],
+      {
+        env: {
+          NODE_ENV: "production",
+          VERCEL: "1",
+          VERCEL_ENV: "production",
+          NEXT_PUBLIC_FIREBASE_KEY: "fixture",
+          NEXT_PUBLIC_APPCHECK_SITE_KEY: "fixture",
+          TSX_DISABLE_CACHE: "1",
+          CAMPUSMART_TEST: "offline",
+        },
+        timeout: 15000,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
+    assert.ok(
+      result.status === 0 && result.stdout === "STARTUP_OK",
+      "Offline hosted startup failed for " + scenario,
+    );
+  }
+});
