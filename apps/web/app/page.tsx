@@ -12,7 +12,7 @@ const configured = Boolean(
   process.env.NEXT_PUBLIC_AUTH_DOMAIN &&
   process.env.NEXT_PUBLIC_APP_ID &&
   (process.env.NEXT_PUBLIC_PROJECT_ID === "demo-campusmart" ||
-    process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY)
+    process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY),
 );
 
 type Step =
@@ -46,7 +46,10 @@ export default function Page() {
     set(me.displayName ? "ready" : "rules");
   }
   useEffect(() => {
-    if (!configured) { set("welcome"); return; }
+    if (!configured) {
+      set("welcome");
+      return;
+    }
     import("./firebase")
       .then(({ auth }) => {
         if (isSignInWithEmailLink(auth, location.href)) {
@@ -162,7 +165,7 @@ export default function Page() {
                   <button onClick={() => set("email")}>
                     Verify my account <span>→</span>
                   </button>
-                  <small>Invitation-only pilot · No password needed</small>
+                  <small>Student self-registration · No password needed</small>
                 </>
               ) : (
                 <div className="note" role="status">
@@ -183,7 +186,7 @@ export default function Page() {
               <p>
                 {step === "verify"
                   ? "Enter the address that received this link."
-                  : "Use the institute address on your invitation. Your email stays private."}
+                  : "Use your IIT Roorkee student email. Your email stays private."}
               </p>
               <form
                 onSubmit={(e) => {
@@ -248,7 +251,7 @@ export default function Page() {
             <>
               <h2>We couldn’t verify access</h2>
               <p>
-                The link may have expired or your invitation may need review.
+                The link may have expired or your eligibility may need review.
                 Contact the pilot organizer if this continues.
               </p>
               <button onClick={() => set("email")}>Request a new link</button>
@@ -340,8 +343,8 @@ export default function Page() {
           <details>
             <summary>Safety &amp; support</summary>
             <p>
-              Keep your login link private. For invitation or access issues,
-              reply to your pilot organizer. Do not send an ID or password.
+              Keep your login link private. For access issues, contact the pilot
+              organizer. Do not send an ID or password.
             </p>
           </details>
         </section>

@@ -23,11 +23,6 @@ const local = required("CM_MODE") === "emulator",
 const origin = required("WEB_ORIGIN"),
   key = required("FIREBASE_WEB_KEY");
 const domain = required("STUDENT_DOMAIN").toLowerCase();
-const invited = new Set(
-  required("INVITED_EMAILS")
-    .split(",")
-    .map((x) => x.trim().toLowerCase()),
-);
 const until = Date.parse(required("ELIGIBLE_UNTIL"));
 if (!Number.isFinite(until) || new URL(origin).origin !== origin)
   throw Error("Invalid configuration");
@@ -46,7 +41,7 @@ if (local) {
   projectId.startsWith("demo-") ||
   env.FIREBASE_AUTH_EMULATOR_HOST ||
   env.FIRESTORE_EMULATOR_HOST ||
-  domain.endsWith(".test")
+  (!domain.endsWith(".iitr.ac.in") && domain !== "iitr.ac.in")
 )
   throw Error("Unsafe live configuration");
 initializeApp({ projectId });
@@ -56,7 +51,7 @@ const db = getFirestore(),
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const token = () => randomBytes(32).toString("hex");
 const allowed = (email: string) =>
-  Date.now() < until && eligibleEmail(email, domain, invited);
+  Date.now() < until && eligibleEmail(email, domain);
 const cookie = local ? "cm-dev" : "__Host-cm";
 const options = {
   httpOnly: true,
@@ -153,7 +148,7 @@ app.post("/v1/session", async (req, res) => {
     if (!m.exists)
       tx.create(member, {
         status: "active",
-        approvalRef: "reviewed-invite",
+        approvalRef: "verified-student-domain",
         verifiedAt: now,
         sessionVersion: 1,
         eligibleUntil: Timestamp.fromMillis(until),

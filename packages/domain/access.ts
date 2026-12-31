@@ -1,14 +1,6 @@
-export function eligibleEmail(
-  value: string,
-  domain: string,
-  invited: Set<string>,
-) {
+export function eligibleEmail(value: string, domain: string) {
   const email = value.trim().toLowerCase();
-  return (
-    /^[^@\s]+@[^@\s]+$/.test(email) &&
-    email.split("@")[1] === domain &&
-    invited.has(email)
-  );
+  return /^[^@\s]+@[^@\s]+$/.test(email) && email.split("@")[1] === domain;
 }
 export function canResume(
   member:

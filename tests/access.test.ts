@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { eligibleEmail, canResume } from "../packages/domain/access.js";
 import { profile, exchange } from "../packages/contracts/auth.js";
-test("exact institute domain and reviewed invitation", () => {
-  const list = new Set(["a@campus.test", "a@campus.test.evil"]);
-  assert(eligibleEmail(" A@campus.test ", "campus.test", list));
-  assert(!eligibleEmail("a@campus.test.evil", "campus.test", list));
-  assert(!eligibleEmail("b@campus.test", "campus.test", list));
+test("self-registration accepts exact student domain only", () => {
+  assert(eligibleEmail(" A@campus.test ", "campus.test"));
+  assert(!eligibleEmail("a@campus.test.evil", "campus.test"));
+  assert(eligibleEmail("b@campus.test", "campus.test"));
+  assert(!eligibleEmail("b@gmail.com", "campus.test"));
 });
 test("expiry, revocation and suspension fail closed", () => {
   const m = { status: "active", eligibleUntil: 200, sessionVersion: 2 },

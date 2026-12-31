@@ -16,17 +16,17 @@ with sync_playwright() as pw:
  if os.getenv('CAPTURE'):p.screenshot(path='/tmp/mobile.png')
  url='http://localhost:4000/v1/'
  headers={'Origin':'http://localhost:3000'}
- assert p.request.post(url+'link',headers={'Origin':'https://other.invalid'},data={'email':'aditi@campus.test'}).status==403
- assert p.request.post(url+'link',headers=headers,data={'email':'someone@campus.test'}).status==202
+ assert p.request.post(url+'link',headers={'Origin':'https://other.invalid'},data={'email':'newstudent@campus.test'}).status==403
+ assert p.request.post(url+'link',headers=headers,data={'email':'someone@campus.test.evil'}).status==202
  click('Verify my account')
- p.get_by_label('Institute email').fill('aditi@campus.test')
+ p.get_by_label('Institute email').fill('newstudent@campus.test')
  click('Send sign-in link')
  p.get_by_text('Check your inbox').wait_for()
- assert p.request.post(url+'link',headers=headers,data={'email':'aditi@campus.test'}).status==202
+ assert p.request.post(url+'link',headers=headers,data={'email':'newstudent@campus.test'}).status==202
  codes=p.request.get('http://127.0.0.1:9099/emulator/v1/projects/demo-campusmart/oobCodes').json()['oobCodes']
  assert len(codes)==1
  p.goto(codes[0]['oobLink'])
- p.get_by_label('Institute email').fill('aditi@campus.test')
+ p.get_by_label('Institute email').fill('newstudent@campus.test')
  click('Finish verification')
  click('Agree & continue')
  p.get_by_label('Display name').fill('Aditi')
