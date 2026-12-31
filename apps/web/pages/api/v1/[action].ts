@@ -1,3 +1,4 @@
+import { StartupFailure } from "../../../../../services/api/bootstrap";
 import type { NextApiRequest, NextApiResponse } from "next";
 export const config = { api: { bodyParser: false, externalResolver: true } };
 export default async function route(req: NextApiRequest, res: NextApiResponse) {
@@ -16,9 +17,7 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
     )
       return res.status(503).json({ error: "Registration unavailable" });
     if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()) {
-      console.error(
-        "CampusMart: FIREBASE_SERVICE_ACCOUNT_JSON missing in production",
-      );
+      console.error("INIT_02");
       return res.status(503).json({ error: "Registration unavailable" });
     }
     process.env.CM_MODE = "live";
@@ -31,14 +30,21 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
   ) {
     return res.status(503).end();
   }
+  let dispatching = false;
   try {
     const { app } = await import("../../../../../services/api/app");
+    dispatching = true;
     req.url = "/v1/" + action;
     app(req, res);
-  } catch {
-    console.error(
-      "CampusMart: backend initialization failed. Check the service account JSON and project ID.",
-    );
+  } catch (failure) {
+    const code = dispatching
+      ? "INIT_04"
+      : failure instanceof StartupFailure && failure.stage === "INIT_02"
+        ? "INIT_02"
+        : failure instanceof StartupFailure && failure.stage === "INIT_03"
+          ? "INIT_03"
+          : "INIT_01";
+    console.error(code);
     if (!res.headersSent)
       res.status(500).json({ error: "Registration unavailable" });
   }

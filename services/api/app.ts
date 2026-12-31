@@ -1,3 +1,4 @@
+import { parseIdentity, startup } from "./bootstrap.js";
 import express from "express";
 import { randomBytes, createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -21,41 +22,51 @@ function required(k: string) {
   if (!val) throw new Error("Missing " + k);
   return val;
 }
-const local = required("CM_MODE") === "emulator",
-  projectId = required("FIREBASE_PROJECT_ID");
-const origin = required("WEB_ORIGIN"),
-  key = required("FIREBASE_WEB_KEY");
-const domain = local
-  ? required("STUDENT_DOMAIN").toLowerCase()
-  : instituteDomain;
-if (new URL(origin).origin !== origin) throw Error("Invalid configuration");
-if (local) {
-  if (
-    projectId !== "demo-campusmart" ||
-    origin !== "http://localhost:3000" ||
-    env.NODE_ENV === "production"
+const { local, origin, key, domain } = startup("INIT_02", () => {
+  const local = required("CM_MODE") === "emulator",
+    projectId = required("FIREBASE_PROJECT_ID");
+  const origin = required("WEB_ORIGIN"),
+    key = required("FIREBASE_WEB_KEY");
+  const domain = local
+    ? required("STUDENT_DOMAIN").toLowerCase()
+    : instituteDomain;
+  if (new URL(origin).origin !== origin) throw Error("Invalid configuration");
+  if (local) {
+    if (
+      projectId !== "demo-campusmart" ||
+      origin !== "http://localhost:3000" ||
+      env.NODE_ENV === "production"
+    )
+      throw Error("Local configuration required");
+    env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
+    env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+  } else if (
+    env.CM_MODE !== "live" ||
+    !origin.startsWith("https://") ||
+    projectId !== "campusmart-e130f" ||
+    env.FIREBASE_AUTH_EMULATOR_HOST ||
+    env.FIRESTORE_EMULATOR_HOST
   )
-    throw Error("Local configuration required");
-  env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
-  env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
-} else if (
-  env.CM_MODE !== "live" ||
-  !origin.startsWith("https://") ||
-  projectId !== "campusmart-e130f" ||
-  env.FIREBASE_AUTH_EMULATOR_HOST ||
-  env.FIRESTORE_EMULATOR_HOST
-)
-  throw Error("Unsafe live configuration");
-if (!getApps().length) {
-  const secret = env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  const sa = !local && secret ? JSON.parse(secret) : null;
-  if (sa && sa.project_id !== projectId)
-    throw Error("Unexpected Firebase identity");
-  initializeApp({ projectId, ...(sa ? { credential: cert(sa) } : {}) });
-}
-const db = getFirestore(),
-  campus = db.collection("campuses").doc("iitr"),
-  auth = getAuth();
+    throw Error("Unsafe live configuration");
+  if (!getApps().length) {
+    if (local) initializeApp({ projectId });
+    else {
+      const secret = env.FIREBASE_SERVICE_ACCOUNT_JSON;
+      if (env.VERCEL && !secret?.trim()) throw Error("Invalid startup input");
+      initializeApp({
+        projectId,
+        ...(secret
+          ? { credential: cert(parseIdentity(secret, projectId)) }
+          : {}),
+      });
+    }
+  }
+  return { local, origin, key, domain };
+});
+const { db, campus, auth } = startup("INIT_03", () => {
+  const db = getFirestore();
+  return { db, campus: db.collection("campuses").doc("iitr"), auth: getAuth() };
+});
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const token = () => randomBytes(32).toString("hex");
 const allowed = (email: string) => eligibleEmail(email, domain);
