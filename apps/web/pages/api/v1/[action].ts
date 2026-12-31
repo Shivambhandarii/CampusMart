@@ -11,11 +11,16 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
   if (process.env.VERCEL) {
     if (
       process.env.VERCEL_ENV !== "production" ||
-      !process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
       !process.env.NEXT_PUBLIC_FIREBASE_KEY ||
       !process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY
     )
       return res.status(503).json({ error: "Registration unavailable" });
+    if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()) {
+      console.error(
+        "CampusMart: FIREBASE_SERVICE_ACCOUNT_JSON missing in production",
+      );
+      return res.status(503).json({ error: "Registration unavailable" });
+    }
     process.env.CM_MODE = "live";
     process.env.WEB_ORIGIN = "https://campus-mart-omega-nine.vercel.app";
     process.env.FIREBASE_PROJECT_ID = "campusmart-e130f";
@@ -31,7 +36,10 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
     req.url = "/v1/" + action;
     app(req, res);
   } catch {
+    console.error(
+      "CampusMart: backend initialization failed. Check the service account JSON and project ID.",
+    );
     if (!res.headersSent)
-      res.status(503).json({ error: "Registration unavailable" });
+      res.status(500).json({ error: "Registration unavailable" });
   }
 }

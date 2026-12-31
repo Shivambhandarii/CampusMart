@@ -41,12 +41,12 @@ Register the web app in the CampusMart project and use its SDK configuration for
 
 ## Single-site Vercel deployment
 
-Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.app. This replaces the separate-host steps above for this deployment. Use the repository root. The production build supplies the relative API path, Firebase project ID, auth domain web app ID and public reCAPTCHA Enterprise site key. Register the production key with Firebase App Check before launch. Set the following in the Vercel production environment before redeploying.
+Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.app. This replaces the separate-host steps above for this deployment. Use the repository root. The production build supplies the relative API path, Firebase project ID, public Firebase web key, auth domain, web app ID and public reCAPTCHA Enterprise site key. Register the production key with Firebase App Check before launch. Set the following in the Vercel production environment before redeploying.
 
 | Variable | Required value |
 | --- | --- |
-| NEXT_PUBLIC_FIREBASE_KEY | Web SDK API key for campusmart-e130f |
+| NEXT_PUBLIC_FIREBASE_KEY | Optional override for key rotation. Use the complete Firebase web SDK API key for campusmart-e130f. |
 | NEXT_PUBLIC_APPCHECK_SITE_KEY | Optional override when rotating the public reCAPTCHA Enterprise site key |
 | FIREBASE_SERVICE_ACCOUNT_JSON | Sensitive server-only JSON for a dedicated CampusMart identity with Firestore data access and Firebase Auth user read access. Never paste into source, chat or a public variable. |
 
-In Firebase Auth, enable email link and authorize the production hostname. Register that hostname for reCAPTCHA Enterprise. Keep client Firestore rules closed. Do not use a broad owner account. An incomplete deployment returns HTTP 503 on the API and keeps registration closed. Verify a real student link and repeat login after deployment. For standalone local testing use the existing npm scripts.
+In Firebase Auth, enable email link and authorize the production hostname. Register that hostname for reCAPTCHA Enterprise. Keep client Firestore rules closed. Do not use a broad owner account. On the production host, same-origin OPTIONS /api/v1/me returns 204 after initialization, 503 for missing configuration or 500 for initialization failure. Check Vercel runtime logs without printing secrets. A successful preflight does not verify permissions or email delivery. Verify a real student link and repeat login after deployment. For standalone local testing use the existing npm scripts.

@@ -5,8 +5,7 @@ import {
   signInWithEmailLink,
   signOut,
 } from "firebase/auth";
-const configured = Boolean(
-  process.env.NEXT_PUBLIC_AUTH_READY !== "no" &&
+const webConfigured = Boolean(
   process.env.NEXT_PUBLIC_API &&
   process.env.NEXT_PUBLIC_PROJECT_ID &&
   process.env.NEXT_PUBLIC_FIREBASE_KEY &&
@@ -27,7 +26,9 @@ type Step =
   | "ready"
   | "review";
 export default function Page() {
-  const [step, set] = useState<Step>(configured ? "loading" : "welcome"),
+  const [configured, setConfigured] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [step, set] = useState<Step>("loading"),
     [email, mail] = useState(""),
     [name, setName] = useState("");
   const [error, warn] = useState(""),
@@ -47,22 +48,34 @@ export default function Page() {
     set(me.displayName ? "ready" : "rules");
   }
   useEffect(() => {
-    if (!configured) {
-      set("welcome");
-      return;
+    let cancelled = false;
+    async function start() {
+      if (!webConfigured) throw new Error("Web configuration unavailable");
+      if (process.env.NEXT_PUBLIC_API === "/api") {
+        const status = await fetch("/api/v1/me", {
+          method: "OPTIONS",
+          cache: "no-store",
+        });
+        if (status.status !== 204) throw new Error("API unavailable");
+      }
+      const { auth } = await import("./firebase");
+      if (cancelled) return;
+      if (isSignInWithEmailLink(auth, location.href)) {
+        remember(location.href);
+        set("verify");
+      } else await resume();
+      setConfigured(true);
     }
-    import("./firebase")
-      .then(({ auth }) => {
-        if (isSignInWithEmailLink(auth, location.href)) {
-          remember(location.href);
-          set("verify");
-        } else return resume();
-      })
-      .catch(() => {
+    start().catch(() => {
+      if (!cancelled) {
+        setConfigured(false);
         set("welcome");
-        warn("Cannot reach sign-in. Check your connection and try again.");
-      });
-  }, []);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
   useEffect(() => {
     if (wait) {
       const timer = setTimeout(() => tick(wait - 1), 1000);
@@ -170,8 +183,19 @@ export default function Page() {
                 </>
               ) : (
                 <div className="note" role="status">
-                  <strong>Student sign-in is coming soon.</strong>
-                  <p>Registration is closed while we set up the pilot.</p>
+                  <strong>Sign-in is temporarily unavailable.</strong>
+                  <p>
+                    We couldn't connect to the sign-in service. Please try
+                    again.
+                  </p>
+                  <button
+                    onClick={() => {
+                      set("loading");
+                      retry((n) => n + 1);
+                    }}
+                  >
+                    Try again
+                  </button>
                 </div>
               )}
             </>

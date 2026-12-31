@@ -5,12 +5,11 @@ const hosted = process.env.VERCEL_ENV === "production";
 const siteKey =
   process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY ||
   "6Ld_c1UuAAAAAPqG5tvIizVvjBrL0ifIvWG-GvaG";
-const enabled =
-  hosted &&
-  !!(
-    process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
-    process.env.NEXT_PUBLIC_FIREBASE_KEY
-  );
+// Firebase web SDK identifier. Never inline the Admin SDK credential.
+const webKey = process.env.NEXT_PUBLIC_FIREBASE_KEY?.trim();
+const firebaseWebKey = /^AIza[\w-]{35}$/.test(webKey ?? "")
+  ? webKey
+  : "AIzaSyDDGtT1NgCHLrpwRGl7DV69f73Z-NH1k-0";
 export default {
   poweredByHeader: false,
   experimental: { externalDir: true },
@@ -33,7 +32,7 @@ export default {
         NEXT_PUBLIC_PROJECT_ID: "campusmart-e130f",
         NEXT_PUBLIC_AUTH_DOMAIN: "campusmart-e130f.firebaseapp.com",
         NEXT_PUBLIC_APP_ID: "1:176760328078:web:d38fca47dbd70b07b41edf",
-        NEXT_PUBLIC_AUTH_READY: enabled ? "yes" : "no",
+        NEXT_PUBLIC_FIREBASE_KEY: firebaseWebKey,
       }
     : {},
   devIndicators: false,

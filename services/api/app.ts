@@ -126,8 +126,11 @@ app.post("/v1/link", async (req, res) => {
           }),
         },
       );
-      if (!result.ok)
+      if (!result.ok) {
         console.error("Sign-in delivery unavailable", result.status);
+        await ref.delete();
+        return res.status(503).json({ error: "Sign-in email unavailable" });
+      }
     }
   }
   return res.status(202).json({ accepted: true });
