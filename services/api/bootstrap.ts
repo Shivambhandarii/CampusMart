@@ -29,7 +29,18 @@ export function parseIdentity(input: string, project: string) {
       throw invalid();
     }
   }
-  const raw = input.trim();
+  // Accept a complete dotenv assignment or a single base64 JSON document.
+  // Do not evaluate shell syntax or interpolate environment references.
+  let raw = input.trim().replace(/^FIREBASE_SERVICE_ACCOUNT_JSON\s*=\s*/, "");
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+    const bytes = Buffer.from(raw, "base64");
+    if (bytes.toString("base64").replace(/=+$/, "") !== raw.replace(/=+$/, ""))
+      throw invalid();
+    raw = bytes.toString("utf8").trim();
+  }
+  if (raw.startsWith('{\\"') && raw.endsWith("}")) {
+    raw = decode('"' + raw + '"') as string;
+  }
   let data = decode(
     raw.startsWith("'") && raw.endsWith("'") ? raw.slice(1, -1) : raw,
   );
@@ -47,9 +58,26 @@ export function parseIdentity(input: string, project: string) {
     !private_key.trim()
   )
     throw invalid();
+  // Windows single-line paste may collapse physical PEM line breaks into spaces.
+  // Keep all non-whitespace bytes intact. The Admin SDK still validates the key.
+  let pem = private_key.replace(/\\r\\n|\\n|\r\n?/g, "\n").trim();
+  const block =
+    /^-----BEGIN PRIVATE KEY-----([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/.exec(
+      pem,
+    );
+  if (block) {
+    const body = block[1].replace(/\s/g, "");
+    const lines = body.match(/.{1,64}/g);
+    if (!lines) throw invalid();
+    pem = [
+      "-----BEGIN PRIVATE KEY-----",
+      ...lines,
+      "-----END PRIVATE KEY-----",
+    ].join("\n");
+  }
   return {
     projectId: project,
     clientEmail: client_email,
-    privateKey: private_key.replace(/\\r\\n|\\n|\r\n?/g, "\n").trim() + "\n",
+    privateKey: pem + "\n",
   };
 }

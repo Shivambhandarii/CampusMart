@@ -22,6 +22,11 @@ test("synthetic startup inputs preserve the same identity across deployment quot
   for (const text of [
     raw,
     JSON.stringify(raw),
+    JSON.stringify(raw).slice(1, -1),
+    Buffer.from(raw).toString("base64"),
+    "FIREBASE_SERVICE_ACCOUNT_JSON=" + raw,
+    raw.replaceAll("\\n", " "),
+    raw.replaceAll("\\n", "\r\n"),
     "'" + raw + "'",
     "\uFEFF" + raw,
     raw.replaceAll("\\n", "\n"),

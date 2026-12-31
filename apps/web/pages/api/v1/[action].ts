@@ -44,7 +44,13 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
           ? "INIT_03"
           : "INIT_01";
     console.error(code);
-    if (!res.headersSent)
-      res.status(500).json({ error: "Registration unavailable" });
+    // Startup failures affect the whole service. Keep internal details in
+    // fixed server log codes only. Dispatch/bundle errors stay HTTP 500.
+    if (!res.headersSent) {
+      const unavailable = code === "INIT_02" || code === "INIT_03";
+      res
+        .status(unavailable ? 503 : 500)
+        .json({ error: "Registration unavailable" });
+    }
   }
 }
