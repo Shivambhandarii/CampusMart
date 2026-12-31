@@ -5,6 +5,16 @@ import {
   signInWithEmailLink,
   signOut,
 } from "firebase/auth";
+const configured = Boolean(
+  process.env.NEXT_PUBLIC_API &&
+  process.env.NEXT_PUBLIC_PROJECT_ID &&
+  process.env.NEXT_PUBLIC_FIREBASE_KEY &&
+  process.env.NEXT_PUBLIC_AUTH_DOMAIN &&
+  process.env.NEXT_PUBLIC_APP_ID &&
+  (process.env.NEXT_PUBLIC_PROJECT_ID === "demo-campusmart" ||
+    process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY)
+);
+
 type Step =
   | "loading"
   | "welcome"
@@ -16,7 +26,7 @@ type Step =
   | "ready"
   | "review";
 export default function Page() {
-  const [step, set] = useState<Step>("loading"),
+  const [step, set] = useState<Step>(configured ? "loading" : "welcome"),
     [email, mail] = useState(""),
     [name, setName] = useState("");
   const [error, warn] = useState(""),
@@ -36,6 +46,7 @@ export default function Page() {
     set(me.displayName ? "ready" : "rules");
   }
   useEffect(() => {
+    if (!configured) { set("welcome"); return; }
     import("./firebase")
       .then(({ auth }) => {
         if (isSignInWithEmailLink(auth, location.href)) {
@@ -146,10 +157,19 @@ export default function Page() {
                 <li>Private buyer–seller chat</li>
                 <li>Public campus pickup spots</li>
               </ul>
-              <button onClick={() => set("email")}>
-                Verify my account <span>→</span>
-              </button>
-              <small>Invitation-only pilot · No password needed</small>
+              {configured ? (
+                <>
+                  <button onClick={() => set("email")}>
+                    Verify my account <span>→</span>
+                  </button>
+                  <small>Invitation-only pilot · No password needed</small>
+                </>
+              ) : (
+                <div className="note" role="status">
+                  <strong>Student sign-in is coming soon.</strong>
+                  <p>Registration is closed while we set up the pilot.</p>
+                </div>
+              )}
             </>
           )}
           {(step === "email" || step === "verify") && (
