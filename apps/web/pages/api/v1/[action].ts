@@ -1,4 +1,4 @@
-import { StartupFailure } from "../../../../../services/api/bootstrap";
+import { startupStage } from "../../../../../services/api/bootstrap";
 import type { NextApiRequest, NextApiResponse } from "next";
 export const config = { api: { bodyParser: false, externalResolver: true } };
 export default async function route(req: NextApiRequest, res: NextApiResponse) {
@@ -29,28 +29,18 @@ export default async function route(req: NextApiRequest, res: NextApiResponse) {
   let dispatching = false;
   try {
     // Keep startup inside this error boundary, in the same server bundle.
-    const { app } = await import(
+    const { getBackend } = await import(
       /* webpackMode: "eager" */ "../../../../../services/api/app"
     );
+    const app = await getBackend();
     dispatching = true;
     req.url = "/v1/" + action;
     app(req, res);
   } catch (failure) {
-    const code = dispatching
-      ? "INIT_04"
-      : failure instanceof StartupFailure && failure.stage === "INIT_02"
-        ? "INIT_02"
-        : failure instanceof StartupFailure && failure.stage === "INIT_03"
-          ? "INIT_03"
-          : "INIT_01";
-    console.error(code);
-    // Startup failures affect the whole service. Keep internal details in
-    // fixed server log codes only. Dispatch/bundle errors stay HTTP 500.
+    const stage = dispatching ? undefined : startupStage(failure);
+    console.error(dispatching ? "INIT_04" : (stage ?? "INIT_01"));
     if (!res.headersSent) {
-      const unavailable = code === "INIT_02" || code === "INIT_03";
-      res
-        .status(unavailable ? 503 : 500)
-        .json({ error: "Registration unavailable" });
+      res.status(stage ? 503 : 500).json({ error: "Registration unavailable" });
     }
   }
 }

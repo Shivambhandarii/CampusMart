@@ -1,16 +1,128 @@
 // Keep runtime diagnostics independent of exception text and configuration.
+export type StartupStage = "INIT_02" | "INIT_03" | "INIT_05" | "INIT_06";
+
 export class StartupFailure extends Error {
-  constructor(readonly stage: "INIT_02" | "INIT_03") {
+  constructor(readonly stage: StartupStage) {
     super(stage);
+    this.name = "StartupFailure";
   }
 }
 
-export function startup<T>(stage: StartupFailure["stage"], run: () => T): T {
+export function startup<T>(stage: StartupStage, run: () => T): T {
   try {
     return run();
   } catch {
     throw new StartupFailure(stage);
   }
+}
+
+// Never forward an arbitrary error object, code or input to logs.
+export function startupStage(error: unknown): StartupStage | undefined {
+  if (!(error instanceof StartupFailure)) return undefined;
+  switch (error.stage) {
+    case "INIT_02":
+      return "INIT_02";
+    case "INIT_03":
+      return "INIT_03";
+    case "INIT_05":
+      return "INIT_05";
+    case "INIT_06":
+      return "INIT_06";
+    default:
+      return undefined;
+  }
+}
+
+// Shared per loader. No background retries or retained exception objects.
+export function onceReady<T>(
+  initialize: () => Promise<T>,
+  now: () => number = () => performance.now(),
+): () => Promise<T> {
+  let pending: Promise<T> | undefined;
+  let retryAt = 0;
+  let delay = 1000;
+  let lastStage: StartupStage | undefined;
+  return () => {
+    if (pending) return pending;
+    if (lastStage && now() < retryAt) {
+      return Promise.reject(new StartupFailure(lastStage));
+    }
+    pending = Promise.resolve()
+      .then(initialize)
+      .catch((error: unknown) => {
+        lastStage = startupStage(error) ?? "INIT_02";
+        retryAt = now() + delay;
+        delay = Math.min(delay * 2, 30_000);
+        pending = undefined;
+        throw new StartupFailure(lastStage);
+      });
+    return pending;
+  };
+}
+
+// One slot per loader. The Admin SDK can return an existing app for a
+// duplicate name and resolves deletion by name. Check identity before deleting.
+export function ownedAppSlot<A extends object>(
+  current: () => A | undefined,
+  dispose: (app: A) => Promise<void>,
+) {
+  let stale: A | undefined;
+  // deleteApp can unregister the app before a service rejects teardown.
+  // There is no safe public disposal retry once the registration is gone.
+  // Retire this loader until restart rather than leak one app per retry.
+  let retired = false;
+  function rememberFailure(app: A) {
+    let stillOwned = false;
+    try {
+      stillOwned = current() === app;
+    } catch {
+      // An unreadable registry cannot establish ownership either.
+    }
+    stale = stillOwned ? app : undefined;
+    retired = !stillOwned;
+    console.error("APP_CLEANUP_FAILED");
+  }
+  async function cleanup(app: A) {
+    if (current() === app) {
+      await dispose(app);
+      if (current() === app) throw new StartupFailure("INIT_02");
+    }
+    stale = undefined;
+  }
+  return async function withOwnedApp<T>(
+    create: () => A,
+    build: (app: A) => T,
+  ): Promise<T> {
+    if (retired) throw new StartupFailure("INIT_02");
+    if (stale) {
+      const owned = stale;
+      try {
+        if (current() !== owned) throw new StartupFailure("INIT_02");
+        await cleanup(owned);
+      } catch {
+        rememberFailure(owned);
+        throw new StartupFailure("INIT_02");
+      }
+    }
+    // Lookup and synchronous creation must remain in the same event-loop turn.
+    const app = startup("INIT_02", () => {
+      if (current() !== undefined) throw new StartupFailure("INIT_02");
+      return create();
+    });
+    try {
+      if (current() !== app) throw new StartupFailure("INIT_02");
+      const result = await build(app);
+      if (current() !== app) throw new StartupFailure("INIT_02");
+      return result;
+    } catch (failure) {
+      try {
+        await cleanup(app);
+      } catch {
+        rememberFailure(app);
+      }
+      throw new StartupFailure(startupStage(failure) ?? "INIT_02");
+    }
+  };
 }
 
 // Accept raw JSON and a single extra layer of quoting from deployment tools.
