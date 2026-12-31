@@ -1,5 +1,39 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const hosted = process.env.VERCEL_ENV === "production";
+const enabled =
+  hosted &&
+  !!(
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON &&
+    process.env.NEXT_PUBLIC_FIREBASE_KEY &&
+    process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY &&
+    process.env.STUDENT_DOMAIN &&
+    Date.parse(process.env.ELIGIBLE_UNTIL) > Date.now()
+  );
 export default {
   poweredByHeader: false,
+  experimental: { externalDir: true },
+  outputFileTracingRoot: path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  ),
+  serverExternalPackages: ["firebase-admin", "express"],
+  webpack(config) {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".js", ".ts", ".tsx"],
+    };
+    return config;
+  },
+  env: hosted
+    ? {
+        NEXT_PUBLIC_API: "/api",
+        NEXT_PUBLIC_PROJECT_ID: "campusmart-e130f",
+        NEXT_PUBLIC_AUTH_DOMAIN: "campusmart-e130f.firebaseapp.com",
+        NEXT_PUBLIC_APP_ID: "1:176760328078:web:d38fca47dbd70b07b41edf",
+        NEXT_PUBLIC_AUTH_READY: enabled ? "yes" : "no",
+      }
+    : {},
   devIndicators: false,
   async headers() {
     return [

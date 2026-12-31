@@ -38,3 +38,17 @@ Students register themselves without an invitation list. Configure STUDENT_DOMAI
 The Firebase CLI alias `campusmart` in `infra/.firebaserc` points to `campusmart-e130f`. From the repository root, check the registered web apps with `firebase apps:list WEB --project campusmart --config infra/firebase.json` after signing in. This alias does not grant access or deploy rules. Local tests still explicitly target `demo-campusmart`.
 
 Register the web app in the CampusMart project and use its SDK configuration for the production web environment. Keep credentials and server settings out of Git. Activate email-link authentication, Firestore and App Check and deploy the session API before enabling registration.
+
+## Single-site Vercel deployment
+
+Production serves the session API at /api/v1 on campus-mart-omega-nine.vercel.app. This replaces the separate-host steps above for this deployment. Use the repository root. The production build supplies the relative API path, Firebase project ID, auth domain and web app ID. Set the following in the Vercel production environment before redeploying.
+
+| Variable | Required value |
+| --- | --- |
+| NEXT_PUBLIC_FIREBASE_KEY | Web SDK API key for campusmart-e130f |
+| NEXT_PUBLIC_APPCHECK_SITE_KEY | Public reCAPTCHA Enterprise site key registered with Firebase App Check for this web app |
+| FIREBASE_SERVICE_ACCOUNT_JSON | Sensitive server-only JSON for a dedicated CampusMart identity with Firestore data access and Firebase Auth user read access. Never paste into source, chat or a public variable. |
+| STUDENT_DOMAIN | Confirmed exact IIT Roorkee student-only domain without @ |
+| ELIGIBLE_UNTIL | Approved future semester cutoff as ISO 8601 with timezone |
+
+In Firebase Auth, enable email link and authorize the production hostname. Register that hostname for reCAPTCHA Enterprise. Keep client Firestore rules closed. Do not use a broad owner account. An incomplete deployment returns HTTP 503 on the API and keeps registration closed. Verify a real student link and repeat login after deployment. For standalone local testing use the existing npm scripts.

@@ -6,6 +6,7 @@ import {
   signOut,
 } from "firebase/auth";
 const configured = Boolean(
+  process.env.NEXT_PUBLIC_AUTH_READY !== "no" &&
   process.env.NEXT_PUBLIC_API &&
   process.env.NEXT_PUBLIC_PROJECT_ID &&
   process.env.NEXT_PUBLIC_FIREBASE_KEY &&

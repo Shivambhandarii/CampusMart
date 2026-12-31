@@ -14,7 +14,7 @@ with sync_playwright() as pw:
  if os.getenv('CAPTURE'):p.screenshot(path='/tmp/laptop.png')
  p.set_viewport_size({'width':390,'height':844})
  if os.getenv('CAPTURE'):p.screenshot(path='/tmp/mobile.png')
- url='http://localhost:4000/v1/'
+ url=os.getenv('CM_TEST_API','http://localhost:4000/v1/')
  headers={'Origin':'http://localhost:3000'}
  assert p.request.post(url+'link',headers={'Origin':'https://other.invalid'},data={'email':'newstudent@campus.test'}).status==403
  assert p.request.post(url+'link',headers=headers,data={'email':'someone@campus.test.evil'}).status==202
